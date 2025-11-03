@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "smart-search": {
+      "command": "python3",
+      "args": ["server.py"]
+    }
+  }
+}
