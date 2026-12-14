@@ -1,73 +1,74 @@
 # Smart Search MCP Server
 
-A Model Context Protocol (MCP) server that provides intelligent file-search functionality with both exact keyword matching and semantic similarity suggestions when no exact match is found.
+A [Model Context Protocol](https://modelcontextprotocol.io/) server with one tool, `smart_search`. It searches a text file for a keyword and returns every exact match with its line number and position. If the keyword doesn't appear at all, it falls back to semantic search and suggests the words in the file that are closest in meaning.
 
-## Features
+## How it works
 
-- **Exact Keyword Matching**: Searches for exact keyword matches in files
-- **Position Tracking**: Returns line numbers and character positions for all matches
-- **Match Counting**: Provides total count of keyword occurrences
-- **Semantic Search**: When no exact matches are found, uses Embedding Model to suggest top 5 semantically similar words
-- **Case-Insensitive Search**: Flexible matching regardless of case
+1. **Exact match.** The search is case-insensitive and looks for the keyword as a substring. Each match comes back with its line number, character position and line content, along with the total count. Up to 20 matches are shown.
+2. **Semantic fallback.** If there are no exact matches, the file is split into words and each word is embedded with the `all-MiniLM-L6-v2` sentence-transformer model. The words are ranked by cosine similarity to the keyword, and the top 5 distinct words are returned with their similarity scores, line numbers and line content.
+
+The server talks over stdio, so any MCP client (such as Claude Desktop or the MCP Inspector) can launch it.
 
 ## Installation
 
-1. Clone this repository
-2. Install dependencies:
-
 ```bash
+git clone https://github.com/ddcrpf/Smart-Search-MCP-Server.git
+cd Smart-Search-MCP-Server
 pip install -r requirements.txt
 ```
 
+The embedding model is downloaded from Hugging Face the first time the semantic fallback runs.
+
 ## Usage
 
-### Starting the Server
+### Tool: `smart_search`
 
-```bash
-python server.py
-```
+| Parameter | Type | Description |
+|---|---|---|
+| `file_path` | string | Path to the text file to search |
+| `keyword` | string | Keyword to search for |
 
-### Tool: smart_search
+`Beauty-and-the-Beast.txt` and `test.txt` are included as sample files.
 
-**Parameters:**
-- `file_path` (string, required): Path to the file to search
-- `keyword` (string, required): Keyword to search for
+### MCP Inspector
 
-**Behavior:**
-
-1. **Exact Match Found**: Returns all matches with:
-   - Line numbers
-   - Character positions
-   - Line content
-   - Total count
-
-2. **No Exact Match**: Returns top 5 semantically similar words with:
-   - Similar words found in the file
-   - Similarity scores (0-1)
-   - Line numbers and content
-
-## Example: 
-### Start MCP Inspector 
-run the below cmd to start the MCP inspector. This will open in a browser. 
 ```bash
 npx @modelcontextprotocol/inspector python3 server.py
 ```
-### Demo Screenshots
 
-![Select the Tool "smart_search"](assets/mcp_inspector_selecttool.png)
-*Selecting the smart_search MCP tool in Inspector*
+### Claude Desktop
 
-![Provide a file path, and search for any keyword](assets/word_match_found.png)
-*Exact match found example*
+Add the server to your Claude Desktop config. `mcp-config.json` in this repo has the same shape; replace the path with the absolute path to `server.py`:
 
-![if the keyword is not found, it will return closest matches](assets/match_not_found_1.png)
-*Semantic fallback: no match - similar words returned*
+```json
+{
+  "mcpServers": {
+    "smart-search": {
+      "command": "python3",
+      "args": ["/absolute/path/to/Smart-Search-MCP-Server/server.py"]
+    }
+  }
+}
+```
 
-![searching for ironman in beauty and beast returns nothing.](assets/match_not_found_2.png)
-*Searching for ironman in beauty and beast returns nothing. *
+## Demo
 
-<hr>
+![Selecting the smart_search tool in MCP Inspector](assets/mcp_inspector_selecttool.png)
+*Selecting the `smart_search` tool in MCP Inspector*
 
+![Exact match found](assets/word_match_found.png)
+*Exact matches, with line numbers, positions and a total count*
 
-### 👤 Author
+![Semantic fallback](assets/match_not_found_1.png)
+*No exact match, so semantically similar words are returned*
+
+![No results](assets/match_not_found_2.png)
+*Searching for "ironman" in Beauty and the Beast*
+
+## Stack
+
+Python, MCP Python SDK, sentence-transformers (`all-MiniLM-L6-v2`), PyTorch.
+
+## Author
+
 Pranjal Chaubey
